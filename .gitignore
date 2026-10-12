@@ -1,0 +1,8 @@
+# Build outputs
+/build/
+
+# Generated kernel copied into ISO directory
+/iso/boot/kernel.elf
+
+# Editor files
+.vscode/
