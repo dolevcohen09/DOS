@@ -1,8 +1,12 @@
 #include "vga/vga.h"
+#include "gdt/gdt.h"
 
 
 void kernel_main(void)
 {
+
+    gdt_init();
+
     terminal_clear();
 
     terminal_set_color(15, 0);

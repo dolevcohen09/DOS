@@ -8,26 +8,40 @@ BUILD = build
 
 CFLAGS = -ffreestanding -fno-pie -fno-stack-protector -O0 -Wall -Wextra
 
+OBJS = $(BUILD)/boot.o \
+       $(BUILD)/kernel.o \
+       $(BUILD)/vga.o \
+       $(BUILD)/gdt.o \
+       $(BUILD)/gdt_asm.o
+
 all: $(BUILD)/DOS.iso
 
 $(BUILD):
 >mkdir -p $(BUILD)
 
-# Compile Assembly
+# Compile Boot Assembly
 $(BUILD)/boot.o: src/boot.asm | $(BUILD)
 >$(NASM) -f elf32 src/boot.asm -o $@
 
 # Compile Kernel
-$(BUILD)/kernel.o: src/kernel.c src/vga/vga.h | $(BUILD)
+$(BUILD)/kernel.o: src/kernel.c src/vga/vga.h src/gdt/gdt.h | $(BUILD)
 >$(CC) $(CFLAGS) -c src/kernel.c -o $@
 
 # Compile VGA Driver
 $(BUILD)/vga.o: src/vga/vga.c src/vga/vga.h | $(BUILD)
 >$(CC) $(CFLAGS) -c src/vga/vga.c -o $@
 
+# Compile GDT (C)
+$(BUILD)/gdt.o: src/gdt/gdt.c src/gdt/gdt.h | $(BUILD)
+>$(CC) $(CFLAGS) -c src/gdt/gdt.c -o $@
+
+# Assemble GDT (Assembly)
+$(BUILD)/gdt_asm.o: src/gdt/gdt.asm | $(BUILD)
+>$(NASM) -f elf32 src/gdt/gdt.asm -o $@
+
 # Link Kernel
-$(BUILD)/kernel.elf: $(BUILD)/boot.o $(BUILD)/kernel.o $(BUILD)/vga.o linker.ld
->$(CC) -T linker.ld -ffreestanding -nostdlib -no-pie -Wl,-z,max-page-size=0x1000 -o $@ $(BUILD)/boot.o $(BUILD)/kernel.o $(BUILD)/vga.o -lgcc
+$(BUILD)/kernel.elf: $(OBJS) linker.ld
+>$(CC) -T linker.ld -ffreestanding -nostdlib -no-pie -Wl,-z,max-page-size=0x1000 -o $@ $(OBJS) -lgcc
 >grub-file --is-x86-multiboot $@
 
 # Create Bootable ISO
