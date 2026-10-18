@@ -12,7 +12,9 @@ OBJS = $(BUILD)/boot.o \
        $(BUILD)/kernel.o \
        $(BUILD)/vga.o \
        $(BUILD)/gdt.o \
-       $(BUILD)/gdt_asm.o
+       $(BUILD)/gdt_asm.o \
+       $(BUILD)/idt.o \
+       $(BUILD)/idt_asm.o
 
 all: $(BUILD)/DOS.iso
 
@@ -24,7 +26,7 @@ $(BUILD)/boot.o: src/boot.asm | $(BUILD)
 >$(NASM) -f elf32 src/boot.asm -o $@
 
 # Compile Kernel
-$(BUILD)/kernel.o: src/kernel.c src/vga/vga.h src/gdt/gdt.h | $(BUILD)
+$(BUILD)/kernel.o: src/kernel.c src/vga/vga.h src/gdt/gdt.h src/idt/idt.h | $(BUILD)
 >$(CC) $(CFLAGS) -c src/kernel.c -o $@
 
 # Compile VGA Driver
@@ -38,6 +40,14 @@ $(BUILD)/gdt.o: src/gdt/gdt.c src/gdt/gdt.h | $(BUILD)
 # Assemble GDT (Assembly)
 $(BUILD)/gdt_asm.o: src/gdt/gdt.asm | $(BUILD)
 >$(NASM) -f elf32 src/gdt/gdt.asm -o $@
+
+# Compile IDT (C)
+$(BUILD)/idt.o: src/idt/idt.c src/idt/idt.h src/vga/vga.h | $(BUILD)
+>$(CC) $(CFLAGS) -c src/idt/idt.c -o $@
+
+# Assemble IDT (Assembly)
+$(BUILD)/idt_asm.o: src/idt/idt.asm | $(BUILD)
+>$(NASM) -f elf32 src/idt/idt.asm -o $@
 
 # Link Kernel
 $(BUILD)/kernel.elf: $(OBJS) linker.ld
